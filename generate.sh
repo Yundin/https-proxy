@@ -90,7 +90,7 @@ for domains_file in "$DOMAINS_DIR"/*.txt; do
             proxy_tls_name='$host'
             proxy_host='$host'
         else
-            proxy_target="$upstream_url/\$host\$request_uri"
+            proxy_target="$upstream_url\$request_uri"
             proxy_tls_name=$upstream_tls_name
             proxy_host='$proxy_host'
         fi
@@ -115,6 +115,8 @@ EOF
         cat "$tmp_dir/leaf.crt" "$CA_CERT" >"$chain_file"
 
         # Wildcard routing uses the concrete requested host, not a literal '*'.
+        # location /connect — WS-пуш колонки: дефолтный proxy_read_timeout 60s
+        # рвёт соединение каждые 60 с (close 1006); держим час (capsule-stack).
         cat >>"$list_config_file" <<EOF
 server {
     listen 80;
@@ -125,6 +127,23 @@ server {
     server_name $domain;
     ssl_certificate $NGINX_ROOT/generated/certs/$list_name/$key_domain.chain.crt;
     ssl_certificate_key $NGINX_ROOT/generated/certs/$list_name/$key_domain.key;
+
+    location /connect {
+        proxy_pass $proxy_target;
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_ssl_name $proxy_tls_name;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection \$connection_upgrade;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
 
     location / {
         proxy_pass $proxy_target;
