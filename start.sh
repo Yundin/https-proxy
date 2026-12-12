@@ -26,8 +26,11 @@ export NGINX_SSL_KEY_LOGGING
 
 # Capsule-патч: access-лог nginx выключен по умолчанию (весь LAN-трафик =
 # десятки тысяч строк/сутки в docker logs). NGINX_ACCESS_LOG=1 возвращает его.
-NGINX_ACCESS_LOG_STREAM=''
-NGINX_ACCESS_LOG_HTTP=''
+# Внимание: значение по умолчанию — явный off, а не пустая строка: без
+# директивы nginx включает дефолтный combined-лог (в официальном образе
+# access.log — симлинк на /dev/stdout).
+NGINX_ACCESS_LOG_STREAM='access_log off;'
+NGINX_ACCESS_LOG_HTTP='access_log off;'
 if [ "${NGINX_ACCESS_LOG:-0}" != "0" ]; then
     NGINX_ACCESS_LOG_STREAM='access_log /dev/stdout tls_connection;'
     NGINX_ACCESS_LOG_HTTP='access_log /dev/stdout request_url;'
