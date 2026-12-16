@@ -24,7 +24,16 @@ if [ "${SSL_KEY_LOGGING+x}" = x ]; then
 fi
 export NGINX_SSL_KEY_LOGGING
 
-envsubst '${NGINX_LOCAL_RESOLVERS} ${NGINX_SSL_KEY_LOGGING}' \
+# NGINX_ACCESS_LOG=0 disables access logging (default: log to stdout as upstream)
+NGINX_ACCESS_LOG_STREAM='access_log /dev/stdout tls_connection;'
+NGINX_ACCESS_LOG_HTTP='access_log /dev/stdout request_url;'
+if [ "${NGINX_ACCESS_LOG:-1}" = "0" ]; then
+    NGINX_ACCESS_LOG_STREAM='access_log off;'
+    NGINX_ACCESS_LOG_HTTP='access_log off;'
+fi
+export NGINX_ACCESS_LOG_STREAM NGINX_ACCESS_LOG_HTTP
+
+envsubst '${NGINX_LOCAL_RESOLVERS} ${NGINX_SSL_KEY_LOGGING} ${NGINX_ACCESS_LOG_STREAM} ${NGINX_ACCESS_LOG_HTTP}' \
     < /etc/nginx/templates/nginx.conf.template \
     > /etc/nginx/nginx.conf
 
