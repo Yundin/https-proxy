@@ -1,0 +1,2 @@
+marusya-server:666
+vc.go.mail.ru
