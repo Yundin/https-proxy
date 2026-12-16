@@ -126,6 +126,23 @@ server {
     ssl_certificate $NGINX_ROOT/generated/certs/$list_name/$key_domain.chain.crt;
     ssl_certificate_key $NGINX_ROOT/generated/certs/$list_name/$key_domain.key;
 
+    location /connect {
+        proxy_pass $upstream_url\$request_uri;
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_ssl_name $proxy_tls_name;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection \$connection_upgrade;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
     location / {
         proxy_pass $proxy_target;
         proxy_http_version 1.1;
